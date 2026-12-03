@@ -1,0 +1,38 @@
+# ShortSmash Studio — self-hosted web dashboard (the Dockerfile is
+# Glama's stdio MCP release image; this one is the long-running app).
+#
+# Builds the local source with the same feature set install.sh uses
+# (torch/vision excluded by default, ~1GB image; opt in with:
+#   docker compose build --build-arg EXTRAS=...,vision)
+#
+#   docker compose up -d   →  http://127.0.0.1:8000
+FROM python:3.12-slim
+
+ARG EXTRAS=ai,voice,web,mcp,trends,bluesky,threads,youtube,x,schedule,captions,images
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HOME=/home/shortsmash \
+    PATH="/home/shortsmash/.local/bin:${PATH}"
+
+# ffmpeg renders the videos; curl is the compose healthcheck
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home --shell /bin/bash shortsmash
+
+WORKDIR /app
+COPY --chown=shortsmash:shortsmash pyproject.toml README.md LICENSE ./
+COPY --chown=shortsmash:shortsmash shortsmash ./shortsmash
+
+USER shortsmash
+RUN mkdir -p "$HOME/.shortsmash"
+
+# Editable install so voice.py resolves ./voices/ next to the source
+# (piper .onnx models mount there via the compose volume).
+RUN pip install -e ".[${EXTRAS}]"
+
+EXPOSE 8000
+CMD ["shortsmash", "serve", "--host", "0.0.0.0", "--port", "8000"]

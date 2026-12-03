@@ -11,3 +11,5 @@ voices/
 *.onnx
 *.onnx.json
 dist/
+# Docker bind mount: container's ~/.shortsmash (config, projects, uploads)
+/.shortsmash/

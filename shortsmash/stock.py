@@ -369,13 +369,20 @@ def generate_placeholder(query: str, out: Path, duration: float = 8.0,
 
 def fetch_plan_stock(plan: EditPlan, workdir: Path,
                      cfg: Config | None = None) -> list[Path]:
-    """Fetch one clip per scene. Returns paths in scene order."""
+    """Fetch one clip per scene. Returns paths in scene order.
+
+    Routes through visual.fetch so `visual_provider` (agnes/veo/kling/custom)
+    is honored on the create path — it dispatches back to fetch_stock when
+    the provider is the default "stock".
+    """
+    from . import visual  # lazy: visual.dispatch imports stock too
     cfg = cfg or Config()
     clips_dir = workdir / "clips"
     paths = []
     for scene in plan.scenes:
         out = clips_dir / f"scene_{scene.id:02d}.mp4"
-        fetch_stock(scene.stock_query, out, cfg, seed=scene.id,
-                    context=scene.voiceover)
+        visual.fetch(scene.stock_query, out, cfg, seed=scene.id,
+                     context=scene.voiceover,
+                     duration=scene.duration or 4.0)
         paths.append(out)
     return paths
